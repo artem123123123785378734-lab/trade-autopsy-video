@@ -1066,6 +1066,30 @@ def _default_visual(kind: str, profile: dict | None = None) -> str:
     }.get(kind, "room")
 
 
+# Smart Money Concept explainers get a real teaching chart instead of generic
+# candles: liquidity sweep, order block, imbalance, market structure.
+SMC_GATE = (
+    "smart money", "smc", "ликвидн", "ордер-блок", "ордер блок", "ордерблок",
+    "имбаланс", "слом структуры", "higher high", "higher low", "order block",
+)
+SMC_VARIANTS = (
+    ("imbalance", ("имбаланс", "пустот", "разрыв", "fvg", " gap", "gap ")),
+    ("ob", ("ордер-блок", "ордер блок", "ордерблок", "order block", " ob", "ob ")),
+    ("sweep", ("ликвидн", "стоп", "снима", "сносит", "sweep", "liq")),
+    ("structure", ("структур", "слом", "higher", "bos", "тренд")),
+)
+
+
+def smc_variant_for_text(text: str) -> str | None:
+    low = " " + str(text or "").lower().replace("ё", "е") + " "
+    if not any(key in low for key in SMC_GATE):
+        return None
+    for name, keys in SMC_VARIANTS:
+        if any(key in low for key in keys):
+            return name
+    return None
+
+
 def _default_animation(kind: str, has_text: bool) -> str:
     if kind in ("hook", "cta"):
         return "wave"
@@ -1903,6 +1927,234 @@ class PixelRenderer:
             _lx, ly = closes[-1]
             _rect(c, 196, ly - 3, 14, 6, good, 180)
             _rect(c, 197, ly - 2, 5, 1, (10, 14, 10), 180)
+
+    def _draw_smc_chart(self, c, t, scene, variant, accent, accent2, highlight,
+                        good, bad, bg, card, muted, text, y0=92):
+        """A teaching chart for Smart Money Concept scenes.
+
+        Instead of generic candles, each variant animates the exact mechanic
+        the voice-over is explaining: stops being swept, an order block being
+        retested, an imbalance being filled or market structure breaking.
+        """
+        X0, Y0, W = 24, float(y0), 222
+        H = max(52.0, min(82.0, 176.0 - Y0))
+        X1, Y1 = X0 + W, Y0 + H
+        px0, px1 = X0 + 8, X1 - 24
+        py0, py1 = int(Y0 + 16), int(Y1 - 10)
+        bw = 7
+
+        # panel shell
+        _rect(c, X0 - 3, Y0 - 3, W + 6, H + 6, (0, 0, 0), 70)
+        _rect(c, X0, Y0, W, H, gfx.blend(card, bg, 0.16), 246)
+        _rect(c, X0, Y0, W, 1, accent, 200)
+        _rect(c, X0, Y0, 1, H, accent, 90)
+        _rect(c, X0, Y1 - 1, W, 1, gfx.blend(accent, bg, 0.5), 130)
+        _rect(c, X1 - 1, Y0, 1, H, gfx.blend(accent, bg, 0.5), 80)
+        for cx, cy, dx, dy in ((X0, Y0, 1, 1), (X1, Y0, -1, 1),
+                               (X0, Y1, 1, -1), (X1, Y1, -1, -1)):
+            _rect(c, min(cx, cx + 7 * dx), cy if dy > 0 else cy - 1, 7, 1, accent, 150)
+            _rect(c, cx if dx > 0 else cx - 1, min(cy, cy + 7 * dy), 1, 7, accent, 150)
+
+        # grid + scanline
+        for gy in (py0, (py0 + py1) // 2, py1):
+            for gx in range(px0, px1, 5):
+                _rect(c, gx, gy, 2, 1, highlight, 20)
+        for k in range(1, 4):
+            gx = px0 + (px1 - px0) * k // 4
+            for gy in range(py0, py1, 5):
+                _rect(c, gx, gy, 1, 2, highlight, 12)
+        sweep_x = px0 + (px1 - px0) * gfx.ease_out(gfx.clamp((t - 0.05) / 0.7))
+        if t < 1.0:
+            _rect(c, sweep_x, py0 - 2, 1, py1 - py0 + 4,
+                  highlight, int(26 * (1.0 - t)))
+
+        names = {
+            "sweep": ("LIQ HUNT", bad),
+            "ob": ("ORDER BLOCK", good),
+            "imbalance": ("FVG / GAP", accent2),
+            "structure": ("BOS / STRUCTURE", accent2),
+        }
+        label, lcolor = names.get(variant, ("SMART MONEY", accent))
+        _rect(c, X0 + 7, Y0 + 7, 3, 3, accent, 230)
+        _draw_pixel_text(c, label, X0 + 14, Y0 + 5, lcolor, 215)
+        _rect(c, X1 - 21, Y0 + 6, 2, 3, good, 150 + int(90 * (0.5 + 0.5 * math.sin(t * 5))))
+        _draw_pixel_text(c, "TF15", X1 - 18, Y0 + 5, muted, 180)
+
+        def vmap(v):
+            return py1 - float(v) * (py1 - py0)
+
+        def hline(v, color, alpha, xa, xb, dash=4, gap=3):
+            if alpha <= 0:
+                return
+            y = int(round(vmap(v)))
+            xx = xa
+            while xx < xb:
+                _rect(c, xx, y, min(dash, xb - xx), 1, color, int(alpha))
+                xx += dash + gap
+
+        def tag(txt, x, y, color, alpha=255):
+            if alpha <= 0:
+                return
+            tw = len(txt) * 4 + 2
+            _rect(c, x, y - 2, tw, 8, (6, 9, 12), int(alpha * 0.80))
+            _rect(c, x, y - 2, tw, 1, color, int(alpha * 0.55))
+            _draw_pixel_text(c, txt, x + 1, y, color, int(alpha))
+
+        sweep = [
+            (0.60, 0.55, 0.62, 0.53, 0), (0.55, 0.49, 0.57, 0.47, 0),
+            (0.49, 0.45, 0.51, 0.43, 0), (0.45, 0.41, 0.47, 0.39, 0),
+            (0.41, 0.43, 0.45, 0.40, 1), (0.43, 0.37, 0.44, 0.34, 0),
+            (0.37, 0.40, 0.42, 0.36, 1), (0.40, 0.35, 0.41, 0.32, 0),
+            (0.35, 0.38, 0.39, 0.34, 1), (0.38, 0.34, 0.39, 0.31, 0),
+            (0.34, 0.36, 0.37, 0.33, 1), (0.36, 0.33, 0.38, 0.08, 0),
+            (0.33, 0.47, 0.49, 0.31, 1), (0.47, 0.61, 0.63, 0.45, 1),
+            (0.61, 0.73, 0.75, 0.59, 1), (0.73, 0.86, 0.90, 0.71, 1),
+        ]
+        ob = [
+            (0.30, 0.34, 0.36, 0.29, 1), (0.34, 0.33, 0.36, 0.31, 0),
+            (0.33, 0.38, 0.40, 0.32, 1), (0.38, 0.43, 0.45, 0.37, 1),
+            (0.43, 0.41, 0.45, 0.39, 0), (0.41, 0.47, 0.49, 0.40, 1),
+            (0.47, 0.52, 0.54, 0.46, 1), (0.52, 0.55, 0.57, 0.51, 1),
+            (0.55, 0.47, 0.57, 0.45, 0), (0.47, 0.56, 0.58, 0.46, 1),
+            (0.56, 0.64, 0.66, 0.55, 1), (0.64, 0.72, 0.74, 0.62, 1),
+            (0.72, 0.67, 0.74, 0.65, 0), (0.67, 0.57, 0.68, 0.55, 0),
+            (0.57, 0.49, 0.59, 0.47, 0), (0.49, 0.54, 0.56, 0.48, 1),
+            (0.54, 0.66, 0.68, 0.53, 1),
+        ]
+        imbalance = [
+            (0.36, 0.40, 0.42, 0.35, 1), (0.40, 0.38, 0.42, 0.36, 0),
+            (0.38, 0.43, 0.45, 0.37, 1), (0.43, 0.41, 0.45, 0.39, 0),
+            (0.41, 0.46, 0.48, 0.40, 1), (0.46, 0.44, 0.47, 0.42, 0),
+            (0.44, 0.50, 0.52, 0.43, 1), (0.50, 0.72, 0.74, 0.56, 1),
+            (0.72, 0.78, 0.80, 0.70, 1), (0.78, 0.84, 0.86, 0.76, 1),
+            (0.84, 0.78, 0.86, 0.75, 0), (0.78, 0.68, 0.80, 0.66, 0),
+            (0.68, 0.58, 0.70, 0.56, 0), (0.58, 0.55, 0.60, 0.53, 0),
+            (0.55, 0.62, 0.64, 0.54, 1), (0.62, 0.72, 0.74, 0.60, 1),
+            (0.72, 0.84, 0.86, 0.70, 1),
+        ]
+        structure = [
+            (0.30, 0.35, 0.37, 0.28, 1), (0.35, 0.31, 0.37, 0.28, 0),
+            (0.31, 0.39, 0.41, 0.30, 1), (0.39, 0.44, 0.46, 0.38, 1),
+            (0.44, 0.39, 0.45, 0.36, 0), (0.39, 0.49, 0.51, 0.38, 1),
+            (0.49, 0.57, 0.59, 0.47, 1), (0.57, 0.51, 0.58, 0.49, 0),
+            (0.51, 0.62, 0.64, 0.50, 1), (0.62, 0.70, 0.73, 0.61, 1),
+            (0.70, 0.64, 0.71, 0.62, 0), (0.64, 0.71, 0.73, 0.63, 1),
+            (0.71, 0.59, 0.72, 0.57, 0), (0.59, 0.47, 0.60, 0.45, 0),
+            (0.47, 0.41, 0.49, 0.39, 0), (0.41, 0.35, 0.43, 0.33, 0),
+            (0.35, 0.30, 0.37, 0.28, 0),
+        ]
+        candles = {"sweep": sweep, "ob": ob, "imbalance": imbalance,
+                   "structure": structure}.get(variant, sweep)
+        step = (px1 - px0 - bw) / max(1, len(candles) - 1)
+
+        # background mechanic zones
+        pulse = 0.5 + 0.5 * math.sin(t * 3.4)
+        if variant == "ob":
+            zap = gfx.ease_out(gfx.clamp((t - 0.85) / 0.5))
+            zx = px0 + step * 8
+            zy0, zy1 = vmap(0.56), vmap(0.45)
+            _rect(c, zx, zy0, px1 - zx, zy1 - zy0, good,
+                  int((26 + 16 * pulse) * zap))
+            _rect(c, zx, zy0, px1 - zx, 1, good, int(120 * zap))
+            _rect(c, zx, zy1 - 1, px1 - zx, 1, good, int(120 * zap))
+            tag("OB", zx + 2, zy0 + 1, good, int(235 * zap))
+        elif variant == "imbalance":
+            iap = gfx.ease_out(gfx.clamp((t - 0.85) / 0.5))
+            fill = gfx.ease_in_out(gfx.clamp((t - 2.1) / 1.5))
+            gx = px0 + step * 6 + bw
+            gy0, gy1 = vmap(0.58), vmap(0.50)
+            _rect(c, gx, gy0, px1 - gx, gy1 - gy0, accent2,
+                  int((34 + 20 * pulse) * iap))
+            _rect(c, gx, gy0, px1 - gx, max(1, int((gy1 - gy0) * fill)),
+                  gfx.blend(muted, bg, 0.35), int(150 * iap))
+            hline(0.58, accent2, 150 * iap, gx, px1)
+            hline(0.50, accent2, 150 * iap, gx, px1)
+            tag("FVG", px1 + 2, gy0 - 1, accent2, int(235 * iap))
+
+        # candles
+        for i, (o, cl, hi, lo, _bull) in enumerate(candles):
+            p = gfx.ease_out(gfx.clamp((t - (0.12 + i * 0.034)) / 0.16))
+            if p <= 0.01:
+                continue
+            x = px0 + i * step
+            oy = vmap(o)
+            cy = vmap(o + (cl - o) * p)
+            hy = vmap(o + (hi - o) * p)
+            ly = vmap(o + (lo - o) * p)
+            color = good if cl >= o else bad
+            top = min(oy, cy)
+            body_h = max(2.0, abs(cy - oy))
+            _rect(c, x + bw // 2, hy, 1, max(1.0, ly - hy), color, int(165 * min(1, p * 2)))
+            _rect(c, x, top, bw, body_h, color, int(235 * min(1, p * 2)))
+            _rect(c, x, top, bw, 1, highlight, int(60 * p))
+
+        # mechanic overlays
+        if variant == "sweep":
+            ap = gfx.ease_out(gfx.clamp((t - 0.85) / 0.5))
+            liq_v = 0.315
+            xa = px0 + step * 5
+            xb = px0 + step * 12 + bw
+            hline(liq_v, bad, 170 * ap, xa, xb)
+            for i in (7, 9, 11):
+                xx = px0 + step * i + bw // 2
+                _rect(c, xx - 2, vmap(0.265), 5, 1, bad, int(170 * ap))
+                _rect(c, xx, vmap(0.265) - 2, 1, 5, bad, int(140 * ap))
+            tag("LIQ", px1 + 2, vmap(liq_v) - 2, bad, int(230 * ap))
+            tag("STOPS", xa - 20, vmap(0.175) - 1, bad, int(210 * ap))
+            mk = gfx.ease_out(gfx.clamp((t - 1.05) / 0.35))
+            if mk > 0:
+                mx = px0 + step * 11 + bw // 2
+                my = vmap(0.08)
+                _pixel_ring(c, mx, my, 4 + 4 * pulse, highlight, int(150 * mk), step=3.0)
+                _rect(c, mx - 1, my - 1, 3, 3, highlight, int(240 * mk))
+                if t > 1.5:
+                    ax0, ay0 = mx, my - 6
+                    ax1, ay1 = mx, vmap(0.82)
+                    _pixel_line(c, ax0, ay0, ax1, ay1, 1, highlight, 70)
+                    _pixel_line(c, ax1 - 3, ay1 + 4, ax1, ay1, 1, highlight, 150)
+                    _pixel_line(c, ax1 + 3, ay1 + 4, ax1, ay1, 1, highlight, 150)
+        elif variant == "ob":
+            touch = gfx.ease_out(gfx.clamp((t - 2.15) / 0.45))
+            if touch > 0:
+                tx = px0 + step * 13 + bw // 2
+                ty = vmap(0.50)
+                _pixel_ring(c, tx, ty, 3 + 4 * pulse, good, int(170 * touch), step=3.0)
+        elif variant == "imbalance":
+            if t > 2.9:
+                tx = px0 + step * 13 + bw // 2
+                ty = vmap(0.555)
+                _pixel_ring(c, tx, ty, 4 + 3 * pulse, accent2,
+                            int(150 * gfx.clamp((t - 2.9) / 0.4)), step=3.0)
+        elif variant == "structure":
+            # swing labels
+            for idx, txt, col, at in (
+                    (3, "HH", good, 0.9), (6, "HH", good, 1.2), (9, "HH", good, 1.5),
+                    (4, "HL", accent2, 1.1), (7, "HL", accent2, 1.4), (10, "HL", accent2, 1.7)):
+                la = gfx.clamp((t - at) / 0.3)
+                if la <= 0:
+                    continue
+                lx = px0 + step * idx + bw // 2 - 4
+                ly = vmap(candles[idx][2]) - 8 if txt == "HH" else vmap(candles[idx][3]) + 4
+                _rect(c, lx - 1, ly - 1, 14, 7, (6, 9, 12), int(150 * la))
+                _draw_pixel_text(c, txt, lx, ly, col, int(225 * la))
+            bos = gfx.ease_out(gfx.clamp((t - 2.0) / 0.5))
+            if bos > 0:
+                hline(0.49, bad, 170 * bos, px0 + step * 7, px1)
+                tag("BOS", px1 + 2, vmap(0.49) - 2, bad, int(235 * bos))
+                if t > 2.6:
+                    bx = px0 + step * 13 + bw // 2
+                    by = vmap(0.49)
+                    _pixel_ring(c, bx, by, 4 + 4 * pulse, bad, 170, step=3.0)
+                    _pixel_line(c, bx, by + 5, bx, vmap(0.29), 1, bad, 80)
+                    _pixel_line(c, bx - 3, vmap(0.29) - 4, bx, vmap(0.29), 1, bad, 160)
+                    _pixel_line(c, bx + 3, vmap(0.29) - 4, bx, vmap(0.29), 1, bad, 160)
+
+        # last price marker
+        last = candles[-1]
+        lx = px0 + step * (len(candles) - 1) + bw // 2
+        ly = vmap(last[1])
+        _rect(c, lx + 4, ly - 2, 13, 5, good, 190)
+        _rect(c, lx + 5, ly - 1, 6, 1, (8, 14, 9), 180)
 
     def _draw_chart_panel_v2(self, c, t, chart, accent, accent2, highlight, good, bad, bg, card, muted):
         _rect(c, 52, 70, 168, 172, gfx.blend(card, (0, 0, 0), 0.06))
@@ -3086,6 +3338,12 @@ class PixelRenderer:
                 scene.get("kind", "statement"), self.profile)
         if visual not in VISUALS:
             visual = _default_visual(scene.get("kind", "statement"), self.profile)
+        # Smart Money explainers replace the generic panel with a teaching chart.
+        smc = (smc_variant_for_text(scene.get("text", ""))
+               if self.topic == "trading" and not use_diorama else None)
+        self._smc_scene = bool(smc)
+        if smc and (not raw_visual or raw_visual in ("auto", "chart", "phone", "board", "room")):
+            visual = "none"
         if use_diorama and (not raw_visual or raw_visual == "auto"):
             # The diorama is the set now; floating chart panels would cover it.
             visual = "none"
@@ -3255,9 +3513,10 @@ class PixelRenderer:
         # storyteller; charts and windows are supporting context.
         _rect(c, 0, 44, SW, 196, (0, 0, 0), 26)
         self._draw_atmosphere(c, t, scene_index, tint, accent, accent2, highlight, kind, visual)
-        self._draw_story_prop(c, scene, t, scene_index,
-                              tint if use_diorama else accent, accent2, highlight,
-                              good, text, muted, card, bg)
+        if not smc:
+            self._draw_story_prop(c, scene, t, scene_index,
+                                  tint if use_diorama else accent, accent2, highlight,
+                                  good, text, muted, card, bg)
         # foreground silhouettes frame the stage and add depth
         for i in range(10):
             _rect(c, i * 3, 350 + i * 4, 26 - i * 2, 4, (2, 4, 6), 120)
@@ -3298,6 +3557,9 @@ class PixelRenderer:
         if position == "auto":
             position = "center"
         size = scene.get("character_size") or self.settings.get("pixel_size") or "medium"
+        if smc and not scene.get("character_size"):
+            # Leave the upper strip free for the SMC chart.
+            size = "small"
         size_scale = {"small": 2.0, "medium": 2.8, "large": 3.3}.get(size, 2.8)
         height_scale = {"short": 0.90, "normal": 1.0, "tall": 1.12}.get(
             self.character.get("height", "normal"), 1.0)
@@ -3537,6 +3799,19 @@ class PixelRenderer:
         return frames[int(t * 3) % len(frames)]
 
     # ---------------------------------------------------------------- text
+    def _title_plate_bottom(self, scene: dict) -> int:
+        """Bottom edge (output pixels) of the title plate, so overlays can avoid it."""
+        kind = scene.get("kind", "statement")
+        title = str(scene.get("title") or "").strip()
+        accent = str(scene.get("accent") or "").strip()
+        size = 56 if kind != "hook" else 64
+        font = "monobold" if self.settings.get("pixel_font") == "mono" else "black"
+        title_lines = _wrap_text(title.upper(), font, size, 900)[:3] if title else []
+        accent_lines = _wrap_text(accent.upper(), "bold", 27, 880)[:2] if accent else []
+        plate_h = (248 + len(title_lines) * int(size * 1.06)
+                   + (8 + len(accent_lines) * 34 if accent_lines else 0) - 178)
+        return 180 + plate_h
+
     def _draw_title(self, c, scene, t, scene_index=0):
         kind = scene.get("kind", "statement")
         title = str(scene.get("title") or "").strip()
@@ -3822,6 +4097,24 @@ class PixelRenderer:
         if self.text_scale != 1.0:
             full.save()
             full.scale(self.text_scale, self.text_scale)
+        try:
+            smc = (smc_variant_for_text(scene.get("text", ""))
+                   if self.topic == "trading" else None)
+            if smc:
+                smc_bg, smc_card, smc_accent, smc_accent2, smc_hi, smc_good, smc_bad, smc_text, smc_muted = self._palette()
+                smc_scale = self.out_w / SW / self.text_scale
+                full.save()
+                try:
+                    full.scale(smc_scale, smc_scale)
+                    plate_bottom = self._title_plate_bottom(scene) / smc_scale
+                    smc_y = max(92.0, plate_bottom + 5)
+                    self._draw_smc_chart(full, t, scene, smc, smc_accent, smc_accent2,
+                                         smc_hi, smc_good, smc_bad, smc_bg, smc_card,
+                                         smc_muted, smc_text, y0=smc_y)
+                finally:
+                    full.restore()
+        except Exception:
+            pass
         try:
             self._draw_title(full, scene, t, scene_index)
         except Exception:
