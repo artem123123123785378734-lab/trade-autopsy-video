@@ -473,10 +473,10 @@ def build_timeline(plan: dict, settings: dict, progress=None, cancel=None,
         base.append(scene_dur)
         locked.append(override >= scene_dur > 0 and override > 0.001)
 
-    # Short scripts must still reach the 45 s minimum. Instead of freezing on
+    # Short scripts must still reach a usable length. Instead of freezing on
     # a long outro, let each scene breathe after its line: the pacing stays
     # even, captions remain in sync, and the character keeps animating.
-    minimum = 45.0
+    minimum = 32.0
     holds = [0.0] * len(scenes)
     if scenes:
         missing = minimum - sum(base)
