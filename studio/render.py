@@ -309,7 +309,7 @@ class Renderer:
                 if is_active:
                     line(c, x + 2, y + 11, x + ww - 2, y + 11, gfx.HIGHLIGHT, 3,
                          int(alpha * 0.85), cap=False)
-                x += ww + text_w(" ", "bold", size, -0.8)
+                x += ww * (1.055 if is_active else 1.0) + text_w(" ", "bold", size, -0.8)
 
     # ------------------------------------------------------------------ frame
     def render(self, t):
