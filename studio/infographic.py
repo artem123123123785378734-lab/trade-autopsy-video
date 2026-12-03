@@ -504,11 +504,11 @@ class InfographicRenderer(Renderer):
             x = 70 + i * 490
             c.save()
             c.translate((1 - q) * (-1 if i == 0 else 1) * 50, 0)
-            _card(c, x, 820, 450, 170, 24)
-            _icon(c, card.get("icon", "target"), x + 40, 860, 34, INFO_RED_DEEP, int(255 * q))
-            _txt(c, str(card.get("title", ""))[:28], x + 72, 842, "bold", 24, INFO_INK,
+            _card(c, x, 830, 450, 190, 24)
+            _icon(c, card.get("icon", "target"), x + 40, 872, 34, INFO_RED_DEEP, int(255 * q))
+            _txt(c, str(card.get("title", ""))[:28], x + 72, 850, "bold", 24, INFO_INK,
                  int(255 * q))
-            gfx.draw_par(c, str(card.get("text", "")), x + 24, 890, 402, "regular", 21,
+            gfx.draw_par(c, str(card.get("text", "")), x + 24, 902, 402, "regular", 21,
                          1.25, INFO_INK, int(170 * q))
             c.restore()
 
