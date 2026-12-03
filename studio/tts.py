@@ -527,8 +527,10 @@ def build_timeline(plan: dict, settings: dict, progress=None, cancel=None,
         cursor += scene_dur
 
     duration = cursor
-    # Keep the format inside 45-80 seconds wherever possible.
-    if duration < minimum - 0.01:
+    # Keep the format inside 45-80 seconds wherever possible. Infographic
+    # explainers carry their own summary scene, so they opt out of the generic
+    # TRADE AUTOPSY outro card.
+    if duration < minimum - 0.01 and not plan.get("no_outro"):
         deficit = minimum - duration
         if deficit > 0.2:
             outro = {

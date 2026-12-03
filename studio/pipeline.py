@@ -6,7 +6,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import analyzer, audio, config, pixel, render, tts
+from . import analyzer, audio, config, infographic, infographic_plan, pixel, render, tts
 
 
 def _normalize_scenes(scenes: list) -> list[dict]:
@@ -54,6 +54,8 @@ def generate(project_id: str, title: str, script: str, settings: dict,
     report(2, "Разбираю сценарий на сцены")
     if scenes_override:
         plan = {"title": title, "scenes": _normalize_scenes(scenes_override), "rate": 0}
+    elif str(settings.get("format") or "") == "infographic":
+        plan = infographic_plan.make_plan(title, script, settings)
     else:
         plan = analyzer.make_plan(title, script, settings)
     if not plan["scenes"]:
@@ -89,7 +91,9 @@ def generate(project_id: str, title: str, script: str, settings: dict,
     (workdir / "voiceover.txt").write_text(
         "\n\n".join(s.get("text", "") for s in plan.get("scenes", []) if s.get("text")),
         encoding="utf-8")
-    if effective["format"] == "pixel":
+    if effective["format"] == "infographic":
+        infographic.render_infographic_poster(plan, effective, workdir, workdir / "poster.png")
+    elif effective["format"] == "pixel":
         pixel.render_pixel_poster(plan, effective, workdir, workdir / "poster.png")
     else:
         _poster(plan, effective, workdir / "poster.png")
@@ -97,7 +101,13 @@ def generate(project_id: str, title: str, script: str, settings: dict,
     video = workdir / "video.mp4"
     scene_clips: list[str] = []
     report(45, "Рендерю видео")
-    if effective["format"] == "pixel":
+    if effective["format"] == "infographic":
+        infographic.render_infographic_video(
+            plan, effective, video, master, workdir,
+            progress=report, cancel=cancel,
+            scene_index=scene_index, reuse_clips=reuse_clips,
+        )
+    elif effective["format"] == "pixel":
         pixel_info = pixel.render_pixel_video(
             plan, effective, video, master, workdir,
             progress=report, cancel=cancel,

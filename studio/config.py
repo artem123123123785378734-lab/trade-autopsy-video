@@ -250,6 +250,8 @@ DEFAULT_SETTINGS: dict = {
     "style": "tech_blue",
     "quality": "quality",
     "duration": "60",
+    "format": "graphics",
+    "info_scene_count": 9,
     "brand": "TRADE AUTOPSY",
     "cta_url": "trade-autopsy.dgchh0718.workers.dev",
     "cta_label": "Открыть журнал",

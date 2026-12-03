@@ -366,7 +366,11 @@ class Renderer:
 def _worker(args: dict):
     try:
         start, end = args["start"], args["end"]
-        renderer = Renderer(args["plan"], args["settings"], fast=args["fast"])
+        if args.get("renderer") == "infographic":
+            from .infographic import InfographicRenderer
+            renderer = InfographicRenderer(args["plan"], args["settings"], fast=args["fast"])
+        else:
+            renderer = Renderer(args["plan"], args["settings"], fast=args["fast"])
         rw, rh = renderer.out_w, renderer.out_h
         out = Path(args["path"])
         cmd = [
@@ -408,7 +412,7 @@ def _worker(args: dict):
 
 
 # ---------------------------------------------------------------- helpers
-def _visual_key(plan: dict, settings: dict, quality: str) -> str:
+def _visual_key(plan: dict, settings: dict, quality: str, renderer: str = "default") -> str:
     payload = {
         "title": plan.get("title"),
         "duration": plan.get("duration"),
@@ -416,7 +420,7 @@ def _visual_key(plan: dict, settings: dict, quality: str) -> str:
             {k: s.get(k) for k in (
                 "kind", "text", "title", "accent", "kicker", "note", "badge",
                 "bullets", "metric", "chart", "compare", "diagram", "rows",
-                "start", "end", "place")}
+                "start", "end", "place", "infographic")}
             for s in plan.get("scenes", [])
         ],
         "phrases": plan.get("phrases", []),
@@ -426,6 +430,7 @@ def _visual_key(plan: dict, settings: dict, quality: str) -> str:
         "cta_label": settings.get("cta_label"),
         "disclaimer": settings.get("disclaimer"),
         "quality": quality,
+        "renderer": renderer,
     }
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     return hashlib.md5(raw.encode("utf-8")).hexdigest()[:16]
@@ -452,7 +457,8 @@ def _concat_and_mux(parts: list[Path], audio: Path, out_path: Path, workdir: Pat
 
 # ---------------------------------------------------------------- public
 def render_video(plan: dict, settings: dict, out_path: Path, audio_path: Path,
-                 progress=None, cancel=None, fast: bool = False) -> Path:
+                 progress=None, cancel=None, fast: bool = False,
+                 renderer: str = "default") -> Path:
     total_frames = int(round(float(plan["duration"]) * config.FPS))
     if total_frames <= 0:
         raise RuntimeError("Пустая длительность видео")
@@ -461,7 +467,7 @@ def render_video(plan: dict, settings: dict, out_path: Path, audio_path: Path,
     if quality not in ("fast", "quality", "ultra"):
         quality = "quality"
     fast = quality == "fast"
-    key = _visual_key(plan, settings, quality)
+    key = _visual_key(plan, settings, quality, renderer)
     cache_dir = config.CACHE / "renders"
     cache_dir.mkdir(parents=True, exist_ok=True)
     silent = cache_dir / f"visual_{key}.mp4"
@@ -512,6 +518,7 @@ def render_video(plan: dict, settings: dict, out_path: Path, audio_path: Path,
             "plan": plan,
             "settings": settings,
             "fast": fast,
+            "renderer": renderer,
             "start": start,
             "end": end,
             "path": str(part),

@@ -13,7 +13,7 @@ from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory, session
 from werkzeug.utils import secure_filename
 
-from . import analyzer, config, pipeline, storage, tts
+from . import analyzer, config, infographic_plan, pipeline, storage, tts
 
 KEYS_FILE = config.DATA / "keys.json"
 JOBS: dict[str, dict] = {}
@@ -109,6 +109,12 @@ def sanitize_settings(raw: dict | None) -> dict:
         s["duration"] = "60"
     if s.get("style") not in config.STYLES:
         s["style"] = "tech_blue"
+    if s.get("format") not in ("graphics", "pixel", "infographic"):
+        s["format"] = "graphics"
+    try:
+        s["info_scene_count"] = int(max(7, min(12, int(s.get("info_scene_count", 9) or 9))))
+    except Exception:
+        s["info_scene_count"] = 9
     if s.get("quality") not in ("fast", "quality", "ultra"):
         s["quality"] = "quality"
     s["brand"] = str(s.get("brand") or "TRADE AUTOPSY")[:40]
@@ -385,7 +391,10 @@ def create_app() -> Flask:
             return jsonify({"error": f"Слишком длинный сценарий. Максимум {MAX_SCRIPT} символов."}), 400
         s = sanitize_settings(body.get("settings", p["settings"]))
         try:
-            plan = analyzer.make_plan(title, script, s)
+            if s.get("format") == "infographic":
+                plan = infographic_plan.make_plan(title, script, s)
+            else:
+                plan = analyzer.make_plan(title, script, s)
         except Exception as exc:
             return jsonify({"error": str(exc)}), 400
         scenes = []
@@ -393,13 +402,15 @@ def create_app() -> Flask:
             scenes.append({
                 "index": sc["index"],
                 "kind": sc["kind"],
-                "label": config.TYPE_LABELS.get(sc["kind"], sc["kind"]),
+                "label": "2D" if s.get("format") == "infographic" else config.TYPE_LABELS.get(sc["kind"], sc["kind"]),
                 "title": sc["title"],
                 "accent": sc["accent"],
                 "kicker": sc["kicker"],
                 "text": sc["text"],
                 "est": sc["est"],
                 "bullets": sc["bullets"],
+                "duration_override": sc.get("duration_override", 0),
+                "infographic": sc.get("infographic"),
             })
         return jsonify({
             "title": plan["title"],
