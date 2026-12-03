@@ -53,7 +53,13 @@ def generate(project_id: str, title: str, script: str, settings: dict,
 
     report(2, "Разбираю сценарий на сцены")
     if scenes_override:
-        plan = {"title": title, "scenes": _normalize_scenes(scenes_override), "rate": 0}
+        plan = {
+            "title": title,
+            "scenes": _normalize_scenes(scenes_override),
+            "rate": int(settings.get("rate", 0) or 0),
+        }
+        if str(settings.get("format") or "") == "infographic":
+            plan["no_outro"] = True
     elif str(settings.get("format") or "") == "infographic":
         plan = infographic_plan.make_plan(title, script, settings)
     else:
