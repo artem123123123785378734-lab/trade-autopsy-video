@@ -459,10 +459,6 @@ class InfographicRenderer(Renderer):
         gfx.rrect(c, 930, 520, 90, 90, 20, fill=INFO_RED, alpha=190)
         c.restore()
         gfx.dot(c, 965, 645, 24, INFO_GREEN, 220)
-        _txt(c, "ФАКТ" + (f" · {stat.get('unit', '')}" if stat.get("unit") else ""),
-             174, 554, "mono", 18, INFO_RED_DEEP, 235, tracking=2.4)
-        _txt(c, f"{scene.get('index', 0) + 1:02d} / INFO", 906, 554, "mono", 18,
-             INFO_INK, 120, align="right", tracking=1.6)
         # donut
         r = 190
         c.drawCircle(cx - 170, cy - 30, r, gfx.stroke_paint(INFO_INK, 26, 28))
@@ -845,10 +841,6 @@ class InfographicRenderer(Renderer):
 
     # ---------------------------------------------------------- HUD
     def _hud(self, c, t: float, idx: int):
-        _txt(c, f"2D INFOGRAPHIC / {idx + 1:02d}", 70, 66, "mono", 15, INFO_MUTED, 210,
-             tracking=3.0)
-        _txt(c, f"{idx + 1:02d} / {len(self.scenes):02d}", 1010, 66, "mono", 15,
-             INFO_MUTED, 210, align="right", tracking=2.0)
         _txt(c, f"{self.brand} · {self.article}", 70, 1838, "mono", 14, INFO_MUTED, 180,
              tracking=2.2)
         _txt(c, f"{int(_clamp(t / max(0.1, self.duration)) * 100)}%", 1010, 1838,
