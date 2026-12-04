@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -217,6 +218,84 @@ def synth_yandex(text: str, voice: str, rate: int, key: str, proxy: dict) -> dic
             "provider": "yandex"}
 
 
+# ---------------------------------------------------------------- fish audio
+def synth_fish(text: str, voice: str, rate: int, key: str, api_key: str,
+               model: str = "s3-pro-free", proxy: dict | None = None) -> dict:
+    """Fish Audio TTS. Direct locally, through the Worker proxy on renders.
+
+    The public API accepts a 32-char model id in ``reference_id``. The free
+    models are enough for this format; a paid key only changes quality and the
+    commercial terms, not the request shape.
+    """
+    speed = max(0.6, min(1.6, 1.0 + rate / 100.0))
+    payload = {
+        "text": text,
+        "format": "mp3",
+        "language": "ru",
+        "normalize": True,
+        "prosody": {"speed": round(speed, 3)},
+    }
+    if voice:
+        payload["reference_id"] = voice
+
+    if proxy and proxy.get("url") and proxy.get("job_id") and proxy.get("token"):
+        body = json.dumps({
+            "job_id": proxy["job_id"],
+            "token": proxy["token"],
+            "text": text,
+            "voice": voice,
+            "rate": rate,
+            "model": model,
+        }, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            proxy["url"],
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "User-Agent": "trade-autopsy-render/1.0",
+            },
+        )
+    else:
+        if not api_key:
+            raise RuntimeError(
+                "Для Fish Audio нужен API-ключ. Сохрани его в C:\\Users\\user\\fish_audio_key.txt "
+                "или добавь секрет FISH_API_KEY."
+            )
+        req = urllib.request.Request(
+            "https://api.fish.audio/v1/tts",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json; charset=utf-8",
+                "model": model,
+                "User-Agent": "trade-autopsy-render/1.0",
+            },
+        )
+    try:
+        with urllib.request.urlopen(req, timeout=240) as resp:
+            data = resp.read()
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "ignore")[:300]
+        raise RuntimeError(f"Fish Audio: {exc.code} {detail}") from exc
+    except Exception as exc:
+        raise RuntimeError(f"Fish Audio недоступен: {exc}") from exc
+    if len(data) < 1000:
+        raise RuntimeError("Fish Audio вернул пустое аудио.")
+    mp3 = TTS_CACHE / f"{key}.mp3"
+    wav = TTS_CACHE / f"{key}.wav"
+    raw = TTS_CACHE / f"{key}_raw.wav"
+    mp3.write_bytes(data)
+    to_wav(mp3, raw)
+    x, _ = read_wav(raw)
+    x, _ = trim_silence(x)
+    write_wav(wav, x)
+    dur = len(x) / config.SR
+    return {"wav": str(wav), "words": estimate_words(text, dur), "dur": dur,
+            "provider": "fish", "model": model}
+
+
 # ---------------------------------------------------------------- elevenlabs
 def synth_eleven(text: str, voice: str, rate: int, key: str, api_key: str) -> dict:
     if not api_key:
@@ -277,6 +356,7 @@ def _cache_key(text: str, settings: dict) -> str:
     raw = "|".join([
         settings.get("provider", "piper"),
         settings.get("voice", ""),
+        str(settings.get("fish_model", "")),
         str(settings.get("rate", 0)),
         str(settings.get("pitch", 0)),
         settings.get("eleven_key", "")[:6],
@@ -307,6 +387,13 @@ def synth_once(text: str, settings: dict, force: bool = False) -> dict:
         info = synth_piper(text, voice, rate, key)
     elif provider == "yandex":
         info = synth_yandex(text, voice, rate, key, settings.get("tts_proxy") or {})
+    elif provider == "fish":
+        info = synth_fish(
+            text, voice, rate, key,
+            str(settings.get("fish_key") or os.environ.get("FISH_API_KEY") or "").strip(),
+            str(settings.get("fish_model") or "s3-pro-free"),
+            settings.get("tts_proxy") or {},
+        )
     elif provider == "elevenlabs":
         info = synth_eleven(text, voice, rate, key, settings.get("eleven_key", ""))
     else:

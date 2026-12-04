@@ -434,6 +434,10 @@ def mix_project(plan: dict, settings: dict, out_path: Path, music_path: Path | N
         music = music[:n]
         if len(music) < n:
             music = np.pad(music, ((0, n - len(music)), (0, 0)))
+        if settings.get("music_rise", False):
+            tt = np.arange(n, dtype=np.float32) / config.SR
+            ramp = 0.52 + 0.48 * np.clip(tt / max(1.0, duration), 0.0, 1.0)
+            music = music * ramp[:, None]
     else:
         music = np.zeros((n, 2), dtype=np.float32)
 

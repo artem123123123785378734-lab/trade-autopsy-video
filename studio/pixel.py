@@ -1705,6 +1705,254 @@ class PixelRenderer:
             _rect(c, 80, 268, 8, 12, (200, 180, 150), 220)
             _rect(c, 228, 292, 14, 24, (60, 44, 34), 230)
             _rect(c, 230, 274, 10, 20, good, 200)
+        elif set_id == "bedroom":
+            # Night bedroom: one monitor is the only real light source.
+            for i in range(18):
+                u = i / 17.0
+                _rect(c, 0, i * 19, SW, 20,
+                      gfx.blend((8, 10, 24), (20, 16, 40), u), 255)
+            # window with a sleeping city
+            _rect(c, 14, 62, 78, 118, (8, 10, 18), 250)
+            _rect(c, 18, 66, 70, 110, (10, 18, 38), 245)
+            for i in range(9):
+                bx = 20 + i * 8
+                bh = 14 + (i * 11) % 30
+                _rect(c, bx, 174 - bh, 7, bh, (7, 10, 22), 240)
+                for k in range(2):
+                    _pixel(c, bx + 1 + (k % 2) * 3, 176 - bh + k * 7,
+                           (255, 214, 140), 85)
+            gfx.orb(c, 74, 84, 13, (230, 230, 210), 22, 3)
+            _rect(c, 68, 78, 12, 12, (238, 236, 216), 235)
+            _rect(c, 71, 81, 4, 3, (200, 198, 180), 160)
+            _rect(c, 51, 62, 2, 118, (7, 9, 16), 230)
+            _rect(c, 14, 118, 78, 2, (7, 9, 16), 230)
+            for i in range(7):
+                _rect(c, 18, 78 + i * 14, 70, 1, (94, 74, 120), 24)
+            # LED strip and poster
+            _rect(c, 196, 88, 60, 2, accent2, 140)
+            gfx.orb(c, 226, 89, 34, accent2, 12, 3)
+            _rect(c, 204, 108, 44, 54, (16, 18, 30), 245)
+            _rect(c, 208, 112, 36, 46, gfx.blend(bg, accent, 0.26), 235)
+            _rect(c, 212, 118, 20, 3, highlight, 150)
+            _rect(c, 212, 126, 26, 2, muted, 100)
+            _rect(c, 212, 132, 16, 2, accent2, 110)
+            # desk
+            _rect(c, 0, 292, SW, 10, (36, 32, 48), 248)
+            _rect(c, 0, 302, SW, 38, (20, 20, 30), 248)
+            _rect(c, 8, 300, 6, 34, (12, 14, 20), 245)
+            _rect(c, 244, 300, 6, 34, (12, 14, 20), 245)
+            # monitor with live candles
+            _rect(c, 168, 170, 90, 74, (8, 10, 18), 250)
+            _rect(c, 172, 174, 82, 62, gfx.blend(bg, accent, 0.18), 246)
+            _rect(c, 172, 174, 82, 10, gfx.blend(card, accent, 0.20), 240)
+            _draw_pixel_text(c, "BTC / 15M", 176, 177, highlight, 190)
+            for j in range(7):
+                cxx = 180 + j * 10
+                base = 218
+                bh = 6 + (j * 9) % 20
+                col = good if (j * 7) % 3 else bad
+                _pixel_line(c, cxx + 2, base - bh - 3, cxx + 2, base + 4, 1, col, 160)
+                _rect(c, cxx, base - bh, 4, bh, col, 220)
+            _pixel_line(c, 176, 212, 250, 198, 1, highlight, 110)
+            gfx.orb(c, 212, 206, 54, accent, 16, 3)
+            _rect(c, 194, 244, 38, 3, (60, 62, 82), 240)
+            _rect(c, 208, 247, 10, 6, (40, 42, 56), 240)
+            # PC, keyboard, mug, headphones
+            _rect(c, 232, 250, 22, 44, (14, 16, 24), 248)
+            _pixel(c, 238, 258, good, 180)
+            _pixel(c, 244, 258, accent, 160)
+            _rect(c, 104, 286, 54, 5, (26, 28, 40), 245)
+            for i in range(10):
+                _rect(c, 108 + i * 5, 287, 3, 2, (80, 84, 110), 150)
+            _rect(c, 84, 280, 10, 10, (58, 56, 72), 240)
+            _rect(c, 85, 281, 8, 2, (120, 116, 140), 180)
+            _rect(c, 126, 280, 8, 3, (44, 46, 64), 230)
+            _rect(c, 142, 268, 22, 22, (40, 42, 58), 240)
+            _rect(c, 146, 272, 14, 14, (16, 18, 28), 240)
+            _rect(c, 150, 275, 6, 2, accent, 150)
+            _rect(c, 24, 270, 3, 22, (72, 70, 92), 235)
+            _rect(c, 18, 268, 15, 4, (90, 88, 112), 235)
+            _rect(c, 20, 272, 8, 6, (36, 38, 54), 235)
+        elif set_id == "chartwall":
+            # Too many charts, too many indicators: the first reality check.
+            _rect(c, 0, 58, SW, 230, (8, 10, 20), 160)
+            def _chaos_monitor(mx, my, mw, mh, hot=False):
+                _rect(c, mx - 2, my - 2, mw + 4, mh + 4, (4, 6, 12), 245)
+                _rect(c, mx, my, mw, mh, gfx.blend(bg, accent, 0.14), 246)
+                _rect(c, mx, my, mw, 9, gfx.blend(card, accent, 0.20), 240)
+                for j in range(max(4, mw // 12)):
+                    bx = mx + 5 + j * 11
+                    bh = 4 + (j * 13) % max(8, mh - 22)
+                    col = bad if hot or (j * 5) % 4 == 0 else good
+                    _rect(c, bx, my + mh - 8 - bh, 5, bh, col, 195)
+                    _pixel_line(c, bx + 2, my + mh - 10 - bh, bx + 2,
+                                my + mh - 6 - bh, 1, col, 120)
+                for j in range(3):
+                    _pixel_line(c, mx + 3, my + 18 + j * 8, mx + mw - 4,
+                                my + 20 + (j * 11) % max(8, mh - 30),
+                                1, accent2 if j % 2 else highlight, 60)
+                if hot:
+                    gfx.rrect(c, mx + 4, my + mh // 2 - 10, mw - 8, 20, 3,
+                              fill=(10, 5, 8), alpha=225, stroke=bad, sw=1.2)
+                    _draw_pixel_text(c, "STOP LOSS", mx + 9,
+                                     my + mh // 2 - 5, bad, 245)
+            _chaos_monitor(8, 94, 78, 74, hot=True)
+            _chaos_monitor(96, 76, 84, 82)
+            _chaos_monitor(190, 100, 70, 68, hot=True)
+            _chaos_monitor(58, 168, 118, 86)
+            # red arrows and warning triangles
+            for i in range(5):
+                ax = 24 + i * 48
+                ay = 150 + (i * 23) % 70
+                _pixel_line(c, ax, ay, ax, ay + 14, 2, bad, 120)
+                _pixel_line(c, ax - 4, ay + 10, ax, ay + 15, 2, bad, 150)
+                _pixel_line(c, ax + 4, ay + 10, ax, ay + 15, 2, bad, 150)
+            _rect(c, 0, 286, SW, 8, (26, 28, 40), 245)
+            _rect(c, 0, 294, SW, 46, (16, 18, 28), 248)
+            _rect(c, 54, 278, 60, 5, (28, 30, 44), 245)
+            _rect(c, 174, 274, 20, 16, (42, 44, 60), 240)
+            _rect(c, 178, 278, 12, 8, (14, 16, 24), 240)
+            _rect(c, 182, 280, 4, 2, bad, 210)
+        elif set_id == "study":
+            # A wall of printed charts and the concepts they hide.
+            for i in range(16):
+                u = i / 15.0
+                _rect(c, 0, i * 20, SW, 21,
+                      gfx.blend((10, 12, 26), (24, 20, 42), u), 255)
+            posters = ((10, 66, 76, 118), (94, 58, 82, 126), (184, 70, 76, 112))
+            for pi, (px, py, pw, ph) in enumerate(posters):
+                _rect(c, px - 2, py - 2, pw + 4, ph + 4, (6, 8, 14), 248)
+                _rect(c, px, py, pw, ph, (16, 20, 32), 246)
+                _rect(c, px, py, pw, 1, accent, 160)
+                for j in range(6):
+                    bx = px + 6 + j * (pw - 12) // 6
+                    bh = 8 + (j * 13 + pi * 7) % 42
+                    col = good if (j + pi) % 3 else bad
+                    _rect(c, bx, py + ph - 12 - bh, 4, bh, col, 170)
+                _pixel_line(c, px + 3, py + 22, px + pw - 4, py + 12, 1,
+                            highlight, 90)
+                _pixel_line(c, px + 3, py + 34, px + pw - 4, py + 40, 1,
+                            accent2, 70)
+            # concept tags appear one by one
+            tags = (
+                ("BOS", 16, 194, accent2, 0.25),
+                ("CHoCH", 88, 202, bad, 0.75),
+                ("LIQ", 16, 176, bad, 1.25),
+                ("OB", 148, 216, good, 1.75),
+                ("FVG", 22, 220, accent2, 2.25),
+                ("POI", 104, 236, highlight, 2.75),
+                ("SMART MONEY", 16, 244, accent, 4.30),
+                ("STRUCTURE", 80, 252, good, 5.15),
+            )
+            for label, tx, ty, col, at in tags:
+                k = gfx.ease_out(gfx.clamp((t - at) / 0.40))
+                if k <= 0.01:
+                    continue
+                tw = len(label) * 4 + 8
+                _rect(c, tx, ty, tw, 11, (6, 8, 14), int(220 * k))
+                _rect(c, tx, ty, tw, 1, col, int(220 * k))
+                _draw_pixel_text(c, label, tx + 3, ty + 3, col, int(245 * k))
+            # desk with notebook and lamp
+            _rect(c, 0, 292, SW, 10, (42, 34, 46), 248)
+            _rect(c, 0, 302, SW, 40, (22, 18, 30), 248)
+            _rect(c, 28, 272, 76, 22, (168, 154, 128), 240)
+            _rect(c, 31, 275, 70, 16, (206, 194, 168), 240)
+            for i in range(3):
+                _rect(c, 35, 279 + i * 4, 46 - i * 7, 1, (80, 74, 64), 150)
+            _rect(c, 108, 278, 4, 4, (236, 230, 210), 230)
+            _rect(c, 210, 250, 4, 44, (72, 68, 90), 235)
+            _rect(c, 200, 246, 24, 5, (92, 88, 112), 235)
+            gfx.orb(c, 212, 250, 28, (255, 206, 140), 14, 3)
+        elif set_id == "journal":
+            # The room gets darker; the journal becomes the light.
+            for i in range(18):
+                u = i / 17.0
+                _rect(c, 0, i * 19, SW, 20,
+                      gfx.blend((6, 8, 16), (16, 12, 26), u), 255)
+            # losing-trade screen, now below the title plate
+            _rect(c, 6, 176, 92, 66, (6, 8, 14), 248)
+            _rect(c, 10, 180, 84, 58, gfx.blend(bg, bad, 0.12), 246)
+            _draw_pixel_text(c, "LOSING TRADES", 14, 183, bad, 210)
+            for j in range(8):
+                bx = 16 + j * 10
+                bh = 6 + (j * 11) % 30
+                col = bad if (j * 3) % 4 else (255, 120, 110)
+                _rect(c, bx, 230 - bh, 5, bh, col, 195)
+            # red tickets on the desk gradually turn cyan
+            k = gfx.clamp(t / 9.0)
+            for i in range(4):
+                tx = 108 + (i % 2) * 28
+                ty = 210 + i * 9
+                col = gfx.blend(bad, accent, min(1.0, k + i * 0.12))
+                _rect(c, tx, ty, 24, 8, (10, 8, 14), 235)
+                _rect(c, tx + 1, ty + 1, 22, 6, col, 190)
+                _rect(c, tx + 3, ty + 3, 12, 1, (8, 10, 12), 160)
+            # desk and open journal
+            _rect(c, 0, 282, SW, 10, (34, 30, 44), 248)
+            _rect(c, 0, 292, SW, 50, (18, 16, 26), 248)
+            gfx.orb(c, 90, 260, 72, (255, 210, 150), 12, 3)
+            _rect(c, 12, 236, 158, 54, (110, 98, 84), 248)
+            _rect(c, 15, 239, 75, 48, (226, 216, 194), 248)
+            _rect(c, 92, 239, 75, 48, (206, 196, 176), 248)
+            _rect(c, 89, 238, 3, 50, (86, 78, 68), 245)
+            cycle = int((t * 0.55) % 3)
+            for i in range(8):
+                col = bad if (i + cycle) % 3 == 0 else (accent2 if i % 2 else good)
+                _rect(c, 20, 245 + i * 5, 60 - (i % 3) * 7, 1, col, 190)
+                _rect(c, 97, 245 + i * 5, 60 - (i % 4) * 6, 1,
+                      accent if i > 3 else bad, 175)
+            # equity curve red -> cyan
+            ec = gfx.blend(bad, accent, k)
+            pts = ((20, 274), (34, 270), (48, 276), (62, 266), (76, 268),
+                   (90, 258), (104, 262), (118, 252), (132, 256), (146, 246))
+            for i in range(len(pts) - 1):
+                _pixel_line(c, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
+                            1, ec, 210)
+            _rect(c, 206, 250, 4, 42, (70, 66, 88), 235)
+            _rect(c, 196, 246, 24, 5, (90, 86, 108), 235)
+            gfx.orb(c, 208, 250, 28, (255, 200, 130), 14, 3)
+            _rect(c, 218, 268, 22, 14, (42, 42, 58), 240)
+            _draw_pixel_text(c, "STATS", 220, 272, accent2, 210)
+        elif set_id == "orochi":
+            # The system room: a cyan sigil assembled from every mistake.
+            for i in range(18):
+                u = i / 17.0
+                _rect(c, 0, i * 19, SW, 20,
+                      gfx.blend((5, 8, 18), (10, 22, 34), u), 255)
+            cx, cy = 135, 188
+            for rr, aa in ((96, 10), (74, 16), (56, 24), (40, 36)):
+                _pixel_ring(c, cx, cy, rr, accent2, aa, 3)
+            for i in range(12):
+                a = i * math.tau / 12 + t * 0.22
+                x0 = cx + math.cos(a) * 34
+                y0 = cy + math.sin(a) * 34
+                x1 = cx + math.cos(a) * 92
+                y1 = cy + math.sin(a) * 92
+                _pixel_line(c, x0, y0, x1, y1, 1, accent2, 34)
+                _rect(c, x1 - 1, y1 - 2, 3, 4, highlight, 110)
+            # serpentine spine
+            for i in range(46):
+                u = i / 45.0
+                sx = 40 + u * 190
+                sy = cy + math.sin(u * math.tau * 1.6 + t * 0.9) * 34
+                _rect(c, sx, sy, 2, 2, accent if i % 4 else highlight,
+                      90 + (i % 3) * 30)
+            # central terminal
+            _rect(c, 76, 160, 118, 58, (4, 8, 12), 240)
+            _rect(c, 80, 164, 110, 50, gfx.blend(bg, accent, 0.18), 245)
+            _draw_pixel_text(c, "OROCHI v1.0", 86, 168, highlight, 225)
+            for i in range(5):
+                _rect(c, 86, 178 + i * 6, 38 + (i * 19) % 60, 1,
+                      accent if i % 2 else good, 130)
+            _rect(c, 0, 286, SW, 8, (24, 34, 44), 245)
+            _rect(c, 0, 294, SW, 48, (12, 20, 28), 248)
+            for x in range(0, SW, 16):
+                _rect(c, x, 294, 1, 46, accent2, 34)
+            _rect(c, 22, 266, 44, 20, (16, 26, 34), 245)
+            _rect(c, 26, 270, 36, 12, gfx.blend(bg, accent, 0.25), 245)
+            _draw_pixel_text(c, "LOG", 28, 273, accent2, 190)
+            _rect(c, 206, 270, 40, 16, (18, 26, 34), 245)
+            _draw_pixel_text(c, "LIVE", 210, 274, good, 200)
         elif set_id == "trading":
             for x, w in ((24, 92), (124, 118)):
                 _rect(c, x, 60, w, 92, (10, 14, 22), 240)
@@ -1720,6 +1968,63 @@ class PixelRenderer:
                 _pixel(c, 12, 232 + i * 17, good, 200)
             _rect(c, 214, 292, 24, 8, (220, 220, 210), 200)
             _rect(c, 220, 286, 16, 8, (200, 200, 190), 180)
+        elif set_id == "rooftop":
+            # Pre-dawn sky: deep blue at the top, warm orange at the horizon.
+            for i in range(32):
+                u = i / 31.0
+                top = gfx.blend((7, 10, 26), (48, 28, 72), u)
+                warm = gfx.blend(top, (238, 122, 72), max(0.0, (u - 0.55) / 0.45))
+                _rect(c, 0, int(i * 10.4), SW, 12, warm)
+            # Stars fade as the sun rises.
+            for i in range(28):
+                sx = (i * 37) % SW
+                sy = 16 + (i * 19) % 170
+                tw = 70 + int(70 * (0.5 + 0.5 * math.sin(t * 1.8 + i)))
+                _pixel(c, sx, sy, highlight, tw)
+            # Sun + stepped pixel glow on the right, clear of the title plate.
+            sx, sy = 205, 252
+            for r, a in ((56, 9), (48, 14), (40, 20), (32, 30), (25, 45)):
+                for dy in range(-r, r + 1):
+                    half = int(math.sqrt(max(0, r * r - dy * dy)))
+                    _rect(c, sx - half, sy + dy, half * 2 + 1, 1,
+                          (255, 150, 80), a)
+            for dy in range(-21, 22):
+                half = int(math.sqrt(max(0, 441 - dy * dy)))
+                _rect(c, sx - half, sy + dy, half * 2 + 1, 1,
+                      (255, 206, 120), 228)
+            for dy in range(-15, 16):
+                half = int(math.sqrt(max(0, 225 - dy * dy)))
+                _rect(c, sx - half, sy + dy, half * 2 + 1, 1,
+                      (255, 236, 180), 240)
+            # warm reflection on the horizon
+            _rect(c, 170, 310, 70, 2, (255, 190, 120), 55)
+            # City silhouettes.
+            skyline = (
+                (0, 286, 30, 42), (26, 300, 22, 28), (44, 272, 26, 56),
+                (66, 292, 18, 36), (82, 282, 30, 46), (110, 300, 20, 28),
+                (130, 276, 26, 52), (158, 296, 18, 32), (176, 284, 24, 44),
+                (198, 302, 18, 26), (216, 288, 26, 40), (244, 298, 26, 30),
+            )
+            for bx, by, bw, bh in skyline:
+                _rect(c, bx, by, bw, bh, (10, 12, 22), 245)
+                for wx in range(bx + 4, bx + bw - 2, 6):
+                    for wy in range(by + 5, by + bh - 2, 8):
+                        if (wx + wy + int(t * 2)) % 5 == 0:
+                            _rect(c, wx, wy, 1, 2, (255, 214, 140), 120)
+            # Rooftop floor and railing.
+            _rect(c, 0, 328, SW, 44, (9, 11, 19), 255)
+            _rect(c, 0, 328, SW, 2, (104, 76, 112), 235)
+            _rect(c, 0, 332, SW, 1, (44, 32, 54), 220)
+            for x in range(8, 262, 18):
+                _rect(c, x, 330, 2, 16, (52, 40, 64), 235)
+            _rect(c, 8, 330, 254, 2, (74, 56, 88), 230)
+            # Antenna and AC unit on the roof.
+            _rect(c, 240, 292, 2, 38, (56, 58, 74), 230)
+            _rect(c, 236, 292, 10, 2, (90, 92, 110), 220)
+            _rect(c, 16, 306, 34, 22, (24, 28, 38), 240)
+            _rect(c, 20, 310, 26, 3, (60, 66, 82), 220)
+            _rect(c, 20, 316, 20, 2, (48, 54, 68), 200)
+            _rect(c, 22, 320, 4, 4, (120, 220, 255), 180)
 
     def _draw_topic_props(self, c, t, kind):
         prop = self.profile.get("prop")
@@ -3326,7 +3631,7 @@ class PixelRenderer:
             c.scale(1.035, 1.035)
             c.translate(-SW / 2, -SH / 2)
             c.translate(bg_shift, bg_lift)
-        set_id = str(self.profile.get("set") or "studio")
+        set_id = str(scene.get("pixel_set") or self.profile.get("set") or "studio")
         use_diorama = (
             set_id == "server"
             and self.settings.get("pixel_scene_backdrops", True) is not False
@@ -3340,7 +3645,8 @@ class PixelRenderer:
             visual = _default_visual(scene.get("kind", "statement"), self.profile)
         # Smart Money explainers replace the generic panel with a teaching chart.
         smc = (smc_variant_for_text(scene.get("text", ""))
-               if self.topic == "trading" and not use_diorama else None)
+               if self.topic == "trading" and not use_diorama
+               and self.settings.get("pixel_smc", True) is not False else None)
         self._smc_scene = bool(smc)
         if smc and (not raw_visual or raw_visual in ("auto", "chart", "phone", "board", "room")):
             visual = "none"
@@ -3396,8 +3702,9 @@ class PixelRenderer:
             self._diorama_active = False
             self._draw_set(c, t, scene_index, set_id, tint, accent, accent2,
                            highlight, good, bad, bg, card, muted)
-            self._draw_topic_mood(c, t, scene_index, kind, tint, accent, accent2,
-                                  highlight, good, bad, text, muted, bg, card)
+            if self.settings.get("pixel_mood", True) is not False:
+                self._draw_topic_mood(c, t, scene_index, kind, tint, accent, accent2,
+                                      highlight, good, bad, text, muted, bg, card)
         self._title_accent = (tint if (use_diorama or set_id != "studio")
                               else tuple(gfx.ACCENT))
         for sy in range(0, SH, 4):
@@ -3513,7 +3820,7 @@ class PixelRenderer:
         # storyteller; charts and windows are supporting context.
         _rect(c, 0, 44, SW, 196, (0, 0, 0), 26)
         self._draw_atmosphere(c, t, scene_index, tint, accent, accent2, highlight, kind, visual)
-        if not smc:
+        if not smc and self.settings.get("pixel_story_props", True) is not False:
             self._draw_story_prop(c, scene, t, scene_index,
                                   tint if use_diorama else accent, accent2, highlight,
                                   good, text, muted, card, bg)
@@ -3844,12 +4151,14 @@ class PixelRenderer:
               int(120 * a_plate))
         for sy in range(180, 180 + plate_h, 4):
             _rect(c, 36, sy, plate_w, 1, (255, 255, 255), 4)
-        # index badge
-        gfx.rrect(c, 36, 136, 54, 30, 6, fill=(6, 10, 14),
-                  alpha=int(220 * a_plate), stroke=accent_rgb, sw=1.0)
-        gfx.draw_text(c, f"{scene_index + 1:02d}", 63, 158, "mono", 16, accent_rgb,
-                      int(240 * a_plate), "center", tracking=1.0)
-        if kicker:
+        # The scene number and tiny kicker read as service HUD, so they are
+        # opt-in. Content titles stay; nothing sits above them.
+        if self.settings.get("pixel_title_badge", False):
+            gfx.rrect(c, 36, 136, 54, 30, 6, fill=(6, 10, 14),
+                      alpha=int(220 * a_plate), stroke=accent_rgb, sw=1.0)
+            gfx.draw_text(c, f"{scene_index + 1:02d}", 63, 158, "mono", 16,
+                          accent_rgb, int(240 * a_plate), "center", tracking=1.0)
+        if kicker and self.settings.get("pixel_title_kicker", False):
             gfx.draw_text(c, kicker.upper(), 52, 196, "mono", 15, accent_rgb,
                           int(230 * a_kick), tracking=2.0)
         y = 248
@@ -3881,6 +4190,62 @@ class PixelRenderer:
         if k > 0:
             _rect(c, 52, y + 2, int(90 * k), 4, accent_rgb)
             _rect(c, 52 + int(96 * k), y + 2, int(22 * k), 4, tuple(gfx.ACCENT2))
+
+    def _draw_big_overlay(self, c, scene, t):
+        """Cinematic full-frame title used for OROCHI and the final line."""
+        raw = str(scene.get("pixel_big_text") or "").strip()
+        if not raw:
+            return
+        delay = float(scene.get("pixel_big_delay", 0.55) or 0.0)
+        k = gfx.ease_out(gfx.clamp((t - delay) / 0.70))
+        if k <= 0.01:
+            return
+        lines = [line.strip() for line in raw.split("\n") if line.strip()]
+        if not lines:
+            return
+        accent = tuple(getattr(self, "_title_accent", gfx.ACCENT))
+        text_rgb = _rgb(scene.get("pixel_big_color"), tuple(gfx.TEXT))
+        glow_rgb = _rgb(scene.get("pixel_big_glow"), accent)
+        size = int(scene.get("pixel_big_size", 104) or 104)
+        max_w = self.out_w - 150
+        while size > 34 and max(
+                gfx.text_w(line.upper(), "black", size, -2.0) for line in lines) > max_w:
+            size -= 4
+        line_h = int(size * 1.10)
+        total_h = line_h * len(lines)
+        cy = float(scene.get("pixel_big_y", 0.40) or 0.0)
+        if cy <= 1.0:
+            cy *= self.out_h
+        top = cy - total_h / 2
+        sub = str(scene.get("pixel_big_sub") or "").strip()
+        # a soft dark band keeps the letters readable over busy pixel art
+        band = float(scene.get("pixel_big_band", 0.45) or 0.0)
+        if band > 0:
+            _rect(c, 0, top - 34, self.out_w, total_h + 68 + (46 if sub else 0),
+                  (3, 5, 9), int(200 * band * k))
+        for i, line in enumerate(lines):
+            rise = int((1.0 - k) * 34)
+            y = top + i * line_h + int(size * 0.82) + rise
+            alpha = int(255 * k)
+            gfx.draw_text(c, line.upper(), self.out_w / 2 + 4, y + 5,
+                          "black", size, (0, 0, 0), int(alpha * 0.65),
+                          "center", tracking=-2.0)
+            gfx.draw_text(c, line.upper(), self.out_w / 2, y,
+                          "black", size, text_rgb, alpha, "center",
+                          tracking=-2.0, glow=glow_rgb, glow_a=int(150 * k),
+                          glow_w=38)
+            if i == 0 and len(lines) > 1:
+                gfx.draw_text(c, line.upper(), self.out_w / 2, y,
+                              "black", size, accent, int(alpha * 0.18),
+                              "center", tracking=-2.0)
+        if sub:
+            sk = gfx.ease_out(gfx.clamp((t - delay - 0.28) / 0.55))
+            if sk > 0.01:
+                gfx.draw_text(c, sub.upper(), self.out_w / 2,
+                              top + total_h + 22, "mono", 22, accent,
+                              int(235 * sk), "center", tracking=3.2)
+        scan = int((t * 220) % max(1, self.out_h))
+        _rect(c, 0, scan, self.out_w, 2, accent, int(12 * k))
 
     def _draw_hud(self, c, scene_index, t):
         # top bar
@@ -3945,6 +4310,8 @@ class PixelRenderer:
             zoom = 1.025 + 0.05 * intro
         elif kind == "cta":
             zoom = 1.07 - 0.035 * gfx.ease_out(progress)
+        elif kind == "outro":
+            zoom = 1.12 - 0.085 * gfx.ease_in_out(progress)
         else:
             zoom = 1.0 + 0.03 * intro
         if kind in ("hook", "problem"):
@@ -4099,7 +4466,8 @@ class PixelRenderer:
             full.scale(self.text_scale, self.text_scale)
         try:
             smc = (smc_variant_for_text(scene.get("text", ""))
-                   if self.topic == "trading" else None)
+                   if self.topic == "trading"
+                   and self.settings.get("pixel_smc", True) is not False else None)
             if smc:
                 smc_bg, smc_card, smc_accent, smc_accent2, smc_hi, smc_good, smc_bad, smc_text, smc_muted = self._palette()
                 smc_scale = self.out_w / SW / self.text_scale
@@ -4120,22 +4488,31 @@ class PixelRenderer:
         except Exception:
             pass
         try:
-            self._draw_cards(full, scene, t)
+            self._draw_big_overlay(full, scene, t)
         except Exception:
             pass
+        if self.settings.get("pixel_cards", True) is not False:
+            try:
+                self._draw_cards(full, scene, t)
+            except Exception:
+                pass
         try:
             self._draw_captions(full, scene, t)
         except Exception:
             pass
         try:
-            self._draw_hud(full, scene_index, t)
-            self._draw_ticker(full, scene_start + t)
-            self._draw_disclaimer(full)
+            if self.settings.get("pixel_hud", False):
+                self._draw_hud(full, scene_index, t)
+            if self.settings.get("pixel_ticker", False):
+                self._draw_ticker(full, scene_start + t)
+            if self.settings.get("pixel_disclaimer", False):
+                self._draw_disclaimer(full)
         except Exception:
             pass
-        scene_count = max(1, len(scenes))
-        progress = (scene_index + gfx.clamp(t / max(0.1, duration))) / scene_count
-        _rect(full, 0, 0, self.out_w * progress, 3, (198, 255, 61), 165)
+        if self.settings.get("pixel_progress", False):
+            scene_count = max(1, len(scenes))
+            progress = (scene_index + gfx.clamp(t / max(0.1, duration))) / scene_count
+            _rect(full, 0, 0, self.out_w * progress, 3, (198, 255, 61), 165)
         if self.text_scale != 1.0:
             full.restore()
         # light wipe + flash at the scene start
@@ -4167,25 +4544,30 @@ class PixelRenderer:
                 sy = self.out_h * (0.18 + i * 0.22)
                 sx = self.out_w * (1.0 - k) - i * 80
                 _rect(full, sx, sy, 240, 2, tint, int(46 * fade))
-        end_k = gfx.clamp((t - (duration - 0.36)) / 0.36)
+        fade_dur = 0.85 if kind == "outro" else 0.36
+        end_k = gfx.clamp((t - (duration - fade_dur)) / fade_dur)
         if end_k > 0.01:
-            cols = 10
-            col_w = self.out_w / cols
-            h = self.out_h * end_k
-            for i in range(cols):
-                x = i * col_w
-                if i % 2 == 0:
-                    _rect(full, x, 0, col_w + 0.5, h, (5, 7, 9), 240)
-                    _rect(full, x, h - 2, col_w + 0.5, 2, tint,
-                          int(150 * end_k))
-                else:
-                    _rect(full, x, self.out_h - h, col_w + 0.5, h,
-                          (5, 7, 9), 240)
-                    _rect(full, x, self.out_h - h, col_w + 0.5, 2, tint,
-                          int(150 * end_k))
-            if end_k > 0.8:
+            if kind == "outro":
                 _rect(full, 0, 0, self.out_w, self.out_h, (3, 4, 6),
-                      int(220 * (end_k - 0.8) / 0.2))
+                      int(255 * end_k))
+            else:
+                cols = 10
+                col_w = self.out_w / cols
+                h = self.out_h * end_k
+                for i in range(cols):
+                    x = i * col_w
+                    if i % 2 == 0:
+                        _rect(full, x, 0, col_w + 0.5, h, (5, 7, 9), 240)
+                        _rect(full, x, h - 2, col_w + 0.5, 2, tint,
+                              int(150 * end_k))
+                    else:
+                        _rect(full, x, self.out_h - h, col_w + 0.5, h,
+                              (5, 7, 9), 240)
+                        _rect(full, x, self.out_h - h, col_w + 0.5, 2, tint,
+                              int(150 * end_k))
+                if end_k > 0.8:
+                    _rect(full, 0, 0, self.out_w, self.out_h, (3, 4, 6),
+                          int(220 * (end_k - 0.8) / 0.2))
         sweep = (t * 70) % self.out_h
         _rect(full, 0, sweep, self.out_w, 2, (255, 255, 255), 9)
         if self.grain:
